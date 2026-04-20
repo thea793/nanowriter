@@ -58,3 +58,17 @@ The Nano Collective is a community collective building AI tooling for the commun
 - **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and guidelines
 - **Discord**: [Join our server](https://discord.gg/ktPDV6rekE) to connect with other users and contributors
 - **GitHub**: Open issues or join discussions on our repository
+
+
+# Nanowriter development
+In the app
+Open Nanocoder.
+Type /tune in the chat input.
+Select Load Preset.
+Choose Writer (minimal).
+Press Apply & Close.
+After that, Tune will enable:
+
+toolProfile: minimal
+writer-oriented model parameters
+the preset values you added in source/app/components/tune-selector.tsx

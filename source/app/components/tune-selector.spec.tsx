@@ -6,7 +6,7 @@ import {ThemeContext} from '@/hooks/useTheme';
 import {TitleShapeContext} from '@/hooks/useTitleShape';
 import {TUNE_DEFAULTS} from '@/types/config';
 import type {TuneConfig} from '@/types/config';
-import {TuneSelector} from './tune-selector';
+import {TUNE_PRESETS, TuneSelector} from './tune-selector';
 
 void React;
 
@@ -82,6 +82,25 @@ test('shows Load Preset option', t => {
 	const {lastFrame} = renderTuneSelector();
 	const output = lastFrame()!;
 	t.true(output.includes('Preset'));
+});
+
+test('includes Writer (minimal) preset', t => {
+	const writerPreset = TUNE_PRESETS.find(
+		preset => preset.name === 'Writer (minimal)',
+	);
+	t.truthy(writerPreset);
+	t.deepEqual(writerPreset?.config, {
+		enabled: true,
+		toolProfile: 'minimal',
+		aggressiveCompact: false,
+		modelParameters: {
+			temperature: 0.8,
+			topP: 0.9,
+			maxTokens: 4096,
+			frequencyPenalty: 0.4,
+			presencePenalty: 0.3,
+		},
+	});
 });
 
 // ============================================================================

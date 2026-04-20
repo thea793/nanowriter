@@ -37,7 +37,7 @@ interface TunePreset {
 	config: TuneConfig;
 }
 
-const TUNE_PRESETS: TunePreset[] = [
+export const TUNE_PRESETS: TunePreset[] = [
 	{
 		name: 'Default',
 		description: 'Reset all settings to defaults',
@@ -52,6 +52,23 @@ const TUNE_PRESETS: TunePreset[] = [
 			toolProfile: 'minimal',
 			aggressiveCompact: true,
 			modelParameters: {temperature: 0.7},
+		},
+	},
+	{
+		name: 'Writer (minimal)',
+		description:
+			'Focused drafting and rewriting with minimal tools, higher response length, and lower repetition',
+		config: {
+			enabled: true,
+			toolProfile: 'minimal',
+			aggressiveCompact: false,
+			modelParameters: {
+				temperature: 0.8,
+				topP: 0.9,
+				maxTokens: 4096,
+				frequencyPenalty: 0.4,
+				presencePenalty: 0.3,
+			},
 		},
 	},
 ];

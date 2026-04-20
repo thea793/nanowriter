@@ -56,12 +56,13 @@ Press **Enter** on a parameter to cycle through values. Select **Reset All to De
 
 ## Presets
 
-Two built-in presets are available via **Load Preset**:
+Three built-in presets are available via **Load Preset**:
 
 | Preset | Settings |
 |--------|----------|
 | **Default** | Resets everything to defaults (tune disabled) |
 | **Small Model** | Minimal tool profile, aggressive compact, temperature 0.7 |
+| **Writer (minimal)** | Minimal tool profile, temperature 0.8, top P 0.9, max tokens 4096, frequency penalty 0.4, presence penalty 0.3 |
 
 Selecting a preset populates the tune form — you can further adjust settings before applying.
 
