@@ -30,11 +30,16 @@ test('resolveTune - returns hardcoded defaults when all args undefined', t => {
 
 test('resolveTune - applies app config top-level overrides', t => {
 	const appConfig: AppConfig = {
-		tune: {toolProfile: 'minimal', aggressiveCompact: true},
+		tune: {
+			toolProfile: 'minimal',
+			aggressiveCompact: true,
+			promptVariant: 'writer',
+		},
 	};
 	const result = resolveTune(appConfig);
 	t.is(result.toolProfile, 'minimal');
 	t.true(result.aggressiveCompact);
+	t.is(result.promptVariant, 'writer');
 	t.false(result.enabled); // Not set, stays default
 });
 
@@ -66,11 +71,13 @@ test('resolveTune - preferences override provider config', t => {
 			enabled: true,
 			toolProfile: 'minimal',
 			aggressiveCompact: false,
+			promptVariant: 'writer',
 		} as TuneConfig,
 	};
 	const result = resolveTune(undefined, providerConfig, prefs);
 	t.false(result.aggressiveCompact); // Preferences win
 	t.true(result.enabled);
+	t.is(result.promptVariant, 'writer');
 });
 
 test('resolveTune - session override has highest priority', t => {
@@ -85,11 +92,13 @@ test('resolveTune - session override has highest priority', t => {
 		enabled: false,
 		toolProfile: 'full',
 		aggressiveCompact: false,
+		promptVariant: 'default',
 	};
 	const result = resolveTune(undefined, undefined, prefs, sessionOverride);
 	t.false(result.enabled); // Session wins
 	t.is(result.toolProfile, 'full');
 	t.false(result.aggressiveCompact);
+	t.is(result.promptVariant, 'default');
 });
 
 // ============================================================================

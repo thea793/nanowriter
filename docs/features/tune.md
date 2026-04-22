@@ -1,12 +1,12 @@
 ---
 title: "Tune"
-description: "Runtime model tuning for tool profiles, compaction, native tool calling, and model parameters"
+description: "Runtime model tuning for tool profiles, prompt variants, compaction, native tool calling, and model parameters"
 sidebar_order: 11
 ---
 
 # Tune
 
-The `/tune` command opens a modal UI for adjusting runtime model behaviour. It lets you change tool profiles, compaction strategy, native tool calling, and model parameters — all without restarting your session.
+The `/tune` command opens a modal UI for adjusting runtime model behaviour. It lets you change tool profiles, prompt variants, compaction strategy, native tool calling, and model parameters — all without restarting your session.
 
 Settings are persisted to `nanocoder-preferences.json` and restored on next launch.
 
@@ -30,6 +30,17 @@ Controls which tools the AI has access to.
 | **minimal** | 8 core tools: `read_file`, `write_file`, `string_replace`, `execute_bash`, `find_files`, `search_file_contents`, `list_directory`, `agent` | Slim prompt and single-tool enforcement enabled automatically |
 
 The **minimal** profile is designed for small models (1B-8B parameters) that struggle with large tool sets. It reduces the system prompt size and forces the model to call one tool at a time.
+
+### Prompt Variant
+
+Controls which prompt family the AI uses.
+
+| Variant | Behaviour |
+|---------|-----------|
+| **default** | Standard Nanocoder coding-oriented prompt sections |
+| **writer** | Writing-first prompt sections focused on structure, tone, source discipline, and revision |
+
+Prompt variants change the system prompt identity and task guidance, while tool profiles still control which tools are available.
 
 ### Aggressive Compact
 
@@ -62,7 +73,7 @@ Three built-in presets are available via **Load Preset**:
 |--------|----------|
 | **Default** | Resets everything to defaults (tune disabled) |
 | **Small Model** | Minimal tool profile, aggressive compact, temperature 0.7 |
-| **Writer (minimal)** | Minimal tool profile, temperature 0.8, top P 0.9, max tokens 4096, frequency penalty 0.4, presence penalty 0.3 |
+| **Writer (minimal)** | Minimal tool profile, `writer` prompt variant, temperature 0.8, top P 0.9, max tokens 4096, frequency penalty 0.4, presence penalty 0.3 |
 
 Selecting a preset populates the tune form — you can further adjust settings before applying.
 
@@ -70,7 +81,7 @@ Selecting a preset populates the tune form — you can further adjust settings b
 
 Tune settings resolve from a 5-layer hierarchy (highest priority wins):
 
-1. **Hardcoded defaults** — `enabled: false`, `toolProfile: 'full'`, `aggressiveCompact: false`
+1. **Hardcoded defaults** — `enabled: false`, `toolProfile: 'full'`, `promptVariant: 'default'`, `aggressiveCompact: false`
 2. **Top-level config** — `tune` in `agents.config.json`
 3. **Per-provider config** — `tune` within a provider's configuration
 4. **Preferences** — saved via the `/tune` UI to `nanocoder-preferences.json`
@@ -90,7 +101,15 @@ Set defaults for a specific provider in `agents.config.json`:
       "tune": {
         "enabled": true,
         "toolProfile": "minimal",
-        "aggressiveCompact": true
+        "promptVariant": "writer",
+        "aggressiveCompact": false,
+        "modelParameters": {
+          "temperature": 0.8,
+          "topP": 0.9,
+          "maxTokens": 4096,
+          "frequencyPenalty": 0.4,
+          "presencePenalty": 0.3
+        }
       },
       "config": {
         "baseURL": "http://localhost:11434/v1"
@@ -100,7 +119,7 @@ Set defaults for a specific provider in `agents.config.json`:
 }
 ```
 
-This automatically activates tune with the minimal profile whenever you switch to the Ollama provider.
+This automatically activates tune with the minimal profile and writer prompt variant whenever you switch to the Ollama provider.
 
 ## Interaction with Development Modes
 

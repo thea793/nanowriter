@@ -93,6 +93,7 @@ test('includes Writer (minimal) preset', t => {
 		enabled: true,
 		toolProfile: 'minimal',
 		aggressiveCompact: false,
+		promptVariant: 'writer',
 		modelParameters: {
 			temperature: 0.8,
 			topP: 0.9,
@@ -131,6 +132,12 @@ test('shows Model Parameters when enabled', t => {
 	t.true(output.includes('Model Parameters'));
 });
 
+test('shows Prompt Variant when enabled', t => {
+	const {lastFrame} = renderTuneSelector(ENABLED_CONFIG);
+	const output = lastFrame()!;
+	t.true(output.includes('Prompt Variant'));
+});
+
 // ============================================================================
 // Disabled State — hides config options
 // ============================================================================
@@ -159,6 +166,12 @@ test('hides Model Parameters when disabled', t => {
 	t.false(output.includes('Model Parameters'));
 });
 
+test('hides Prompt Variant when disabled', t => {
+	const {lastFrame} = renderTuneSelector();
+	const output = lastFrame()!;
+	t.false(output.includes('Prompt Variant'));
+});
+
 // ============================================================================
 // Display Values
 // ============================================================================
@@ -168,6 +181,13 @@ test('shows current tool profile name', t => {
 	const {lastFrame} = renderTuneSelector(config);
 	const output = lastFrame()!;
 	t.true(output.includes('minimal'));
+});
+
+test('shows current prompt variant name', t => {
+	const config: TuneConfig = {...ENABLED_CONFIG, promptVariant: 'writer'};
+	const {lastFrame} = renderTuneSelector(config);
+	const output = lastFrame()!;
+	t.true(output.includes('writer'));
 });
 
 test('shows Aggressive Compact OFF by default', t => {

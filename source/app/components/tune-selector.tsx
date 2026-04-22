@@ -8,12 +8,18 @@ import {
 	TOOL_PROFILE_DESCRIPTIONS,
 	TOOL_PROFILE_TOOLTIPS,
 } from '@/tools/tool-profiles';
-import type {ModelParameters, ToolProfile, TuneConfig} from '@/types/config';
+import type {
+	ModelParameters,
+	PromptVariant,
+	ToolProfile,
+	TuneConfig,
+} from '@/types/config';
 import {TUNE_DEFAULTS} from '@/types/config';
 
-type Step = 'main' | 'toolProfile' | 'parameters' | 'preset';
+type Step = 'main' | 'toolProfile' | 'promptVariant' | 'parameters' | 'preset';
 
 const AVAILABLE_PROFILES: ToolProfile[] = ['full', 'minimal'];
+const AVAILABLE_PROMPT_VARIANTS: PromptVariant[] = ['default', 'writer'];
 
 interface TuneSelectorProps {
 	currentConfig: TuneConfig;
@@ -25,6 +31,7 @@ type MainAction =
 	| 'toggle'
 	| 'preset'
 	| 'toolProfile'
+	| 'promptVariant'
 	| 'aggressiveCompact'
 	| 'disableNativeTools'
 	| 'parameters'
@@ -51,6 +58,7 @@ export const TUNE_PRESETS: TunePreset[] = [
 			enabled: true,
 			toolProfile: 'minimal',
 			aggressiveCompact: true,
+			promptVariant: 'default',
 			modelParameters: {temperature: 0.7},
 		},
 	},
@@ -62,6 +70,7 @@ export const TUNE_PRESETS: TunePreset[] = [
 			enabled: true,
 			toolProfile: 'minimal',
 			aggressiveCompact: false,
+			promptVariant: 'writer',
 			modelParameters: {
 				temperature: 0.8,
 				topP: 0.9,
@@ -103,6 +112,10 @@ function TuneMainMenu({
 				{
 					label: `Tool Profile - ${config.toolProfile}`,
 					value: 'toolProfile',
+				},
+				{
+					label: `Prompt Variant - ${config.promptVariant ?? 'default'}`,
+					value: 'promptVariant',
 				},
 				{
 					label: `Aggressive Compact - ${config.aggressiveCompact ? 'ON' : 'OFF'}`,
@@ -303,6 +316,110 @@ function ToolProfilePanel({
 				<Text color={colors.secondary}>
 					{TOOL_PROFILE_TOOLTIPS[highlighted]}
 				</Text>
+			</Box>
+		</TitledBoxWithPreferences>
+	);
+}
+
+function PromptVariantPanel({
+	currentVariant,
+	onSelect,
+	onBack,
+	onCancel,
+}: {
+	currentVariant: PromptVariant;
+	onSelect: (variant: PromptVariant) => void;
+	onBack: () => void;
+	onCancel: () => void;
+}) {
+	const {colors} = useTheme();
+	const {boxWidth, isNarrow} = useResponsiveTerminal();
+
+	const items = useMemo(
+		() =>
+			AVAILABLE_PROMPT_VARIANTS.map(variant => ({
+				label: isNarrow
+					? variant + (variant === currentVariant ? ' *' : '')
+					: `${variant}${variant === currentVariant ? ' (current)' : ''}`,
+				value: variant,
+			})),
+		[currentVariant, isNarrow],
+	);
+
+	const initialIndex = useMemo(() => {
+		const index = AVAILABLE_PROMPT_VARIANTS.indexOf(currentVariant);
+		return index >= 0 ? index : 0;
+	}, [currentVariant]);
+
+	useInput((_, key) => {
+		if (key.escape) {
+			onCancel();
+		}
+		if (key.shift && key.tab) {
+			onBack();
+		}
+	});
+
+	const tooltip =
+		currentVariant === 'writer'
+			? 'Writing-first prompt sections with editorial tone, structure, and source discipline.'
+			: 'Standard Nanocoder prompt sections for general coding workflows.';
+
+	if (isNarrow) {
+		return (
+			<TitledBoxWithPreferences
+				title="Prompt Variant"
+				width="100%"
+				borderColor={colors.primary}
+				paddingX={2}
+				paddingY={1}
+				flexDirection="column"
+				marginBottom={1}
+			>
+				<SelectInput
+					items={items}
+					initialIndex={initialIndex}
+					onSelect={item => onSelect(item.value as PromptVariant)}
+				/>
+				<Box marginTop={1}>
+					<Text color={colors.secondary}>{tooltip}</Text>
+				</Box>
+				<Box marginBottom={1}></Box>
+				<Text color={colors.secondary}>Enter/Shift+Tab/Esc</Text>
+			</TitledBoxWithPreferences>
+		);
+	}
+
+	return (
+		<TitledBoxWithPreferences
+			title="Choose a prompt variant"
+			width={boxWidth}
+			borderColor={colors.primary}
+			paddingX={2}
+			paddingY={1}
+			flexDirection="column"
+			marginBottom={1}
+		>
+			<Box marginBottom={1}>
+				<Text color={colors.secondary}>
+					Enter to apply, Shift+Tab to go back, Esc to cancel
+				</Text>
+			</Box>
+			<SelectInput
+				items={items}
+				initialIndex={initialIndex}
+				onSelect={item => onSelect(item.value as PromptVariant)}
+				indicatorComponent={({isSelected}) => (
+					<Text color={isSelected ? colors.primary : colors.text}>
+						{isSelected ? '> ' : '  '}
+					</Text>
+				)}
+				itemComponent={({isSelected, label}) => (
+					<Text color={isSelected ? colors.primary : colors.text}>{label}</Text>
+				)}
+			/>
+			<Box marginTop={1}>
+				<Text color={colors.secondary}>{tooltip}</Text>
 			</Box>
 		</TitledBoxWithPreferences>
 	);
@@ -651,6 +768,9 @@ export function TuneSelector({
 			case 'toolProfile':
 				setStep('toolProfile');
 				break;
+			case 'promptVariant':
+				setStep('promptVariant');
+				break;
 			case 'aggressiveCompact':
 				setConfig(prev => ({
 					...prev,
@@ -699,6 +819,18 @@ export function TuneSelector({
 					currentParams={config.modelParameters}
 					onApply={params => {
 						setConfig(prev => ({...prev, modelParameters: params}));
+						setStep('main');
+					}}
+					onBack={() => setStep('main')}
+					onCancel={onCancel}
+				/>
+			);
+		case 'promptVariant':
+			return (
+				<PromptVariantPanel
+					currentVariant={config.promptVariant ?? 'default'}
+					onSelect={promptVariant => {
+						setConfig(prev => ({...prev, promptVariant}));
 						setStep('main');
 					}}
 					onBack={() => setStep('main')}

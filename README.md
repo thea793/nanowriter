@@ -60,15 +60,58 @@ The Nano Collective is a community collective building AI tooling for the commun
 - **GitHub**: Open issues or join discussions on our repository
 
 
-# Nanowriter development
-In the app
-Open Nanocoder.
-Type /tune in the chat input.
-Select Load Preset.
-Choose Writer (minimal).
-Press Apply & Close.
-After that, Tune will enable:
+## Using Nanowriter
 
-toolProfile: minimal
-writer-oriented model parameters
-the preset values you added in source/app/components/tune-selector.tsx
+Nanowriter is the writing-focused setup inside Nanocoder. It is useful for drafting, rewriting, outlining, polishing, and source-aware document work.
+
+### Start Nanowriter
+
+1. From this repository, install dependencies, build the app, and start Nanocoder:
+
+   ```bash
+   pnpm install
+   pnpm run build
+   pnpm run start
+   ```
+
+2. Configure a model provider if this is your first run.
+3. In the chat input, type `/tune`.
+4. Select `Load Preset`.
+5. Choose `Writer (minimal)`.
+6. Press `Apply & Close`.
+
+This preset enables:
+
+- the `writer` prompt variant
+- the `minimal` tool profile for a quieter writing workflow
+- writer-oriented model parameters tuned for drafting and revision
+
+### What To Do Next
+
+Once the writer preset is active, you can use Nanocoder like a writing partner. For example:
+
+```text
+Draft a 700-word introduction about renewable energy policy for a general audience.
+```
+
+```text
+Rewrite this section to sound clearer and more professional, but keep the meaning.
+```
+
+```text
+Turn my notes in @outline.md into a blog post with a friendly tone.
+```
+
+```text
+Review @report.md and suggest structural improvements before rewriting anything.
+```
+
+### Tips
+
+- Use `@filename` to point Nanowriter at drafts, notes, or source documents.
+- Ask for an outline first if you are working on a long piece.
+- Ask for a light edit, full rewrite, tone shift, summary, or expansion depending on what you need.
+- If you need broader research or more project context, open `/tune` again and switch the tool profile from `minimal` to `full`.
+
+prompt i use to creat post: 
+Use @mira-linkedin-test-prompt.md and create the LinkedIn posts now. Write the posts directly into a markdown file, not only in chat.

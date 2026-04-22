@@ -13,7 +13,7 @@ import {formatToolsForPrompt} from '@/ai-sdk-client/tools/tool-prompt-formatter'
 import {allToolExports} from '@/tools/index';
 import {getToolsForProfile} from '@/tools/tool-profiles';
 import {ToolRegistry} from '@/tools/tool-registry';
-import type {ToolProfile, TuneConfig} from '@/types/config';
+import type {PromptVariant, ToolProfile, TuneConfig} from '@/types/config';
 import type {AISDKCoreTool, DevelopmentMode} from '@/types/core';
 import {buildSystemPrompt} from '@/utils/prompt-builder';
 
@@ -28,6 +28,7 @@ interface Variant {
 	name: string;
 	mode: DevelopmentMode;
 	profile: ToolProfile;
+	promptVariant?: PromptVariant;
 	toolsDisabled?: boolean;
 }
 
@@ -84,10 +85,12 @@ function buildFullPrompt(v: Variant): string {
 	const availableNames = getAvailableNames(v.mode, v.profile);
 
 	// Build the base system prompt using the real builder
-	const tuneConfig: TuneConfig | undefined =
-		v.profile === 'minimal'
-			? {enabled: true, toolProfile: 'minimal', aggressiveCompact: false}
-			: undefined;
+	const tuneConfig: TuneConfig | undefined = {
+		enabled: true,
+		toolProfile: v.profile,
+		aggressiveCompact: false,
+		promptVariant: v.promptVariant ?? 'default',
+	};
 	let prompt = buildSystemPrompt(
 		v.mode,
 		tuneConfig,
@@ -116,7 +119,7 @@ function buildFullPrompt(v: Variant): string {
 	return prompt;
 }
 
-// Define variants: 2 profiles × 4 modes × 2 tool modes = 16 variants
+// Define variants for default and writer prompt families
 const variants: Variant[] = [
 	// Native tool calling
 	{name: 'full-normal', mode: 'normal', profile: 'full'},
@@ -127,6 +130,30 @@ const variants: Variant[] = [
 	{name: 'minimal-auto-accept', mode: 'auto-accept', profile: 'minimal'},
 	{name: 'minimal-plan', mode: 'plan', profile: 'minimal'},
 	{name: 'minimal-scheduler', mode: 'scheduler', profile: 'minimal'},
+	{
+		name: 'writer-minimal-normal',
+		mode: 'normal',
+		profile: 'minimal',
+		promptVariant: 'writer',
+	},
+	{
+		name: 'writer-minimal-auto-accept',
+		mode: 'auto-accept',
+		profile: 'minimal',
+		promptVariant: 'writer',
+	},
+	{
+		name: 'writer-minimal-plan',
+		mode: 'plan',
+		profile: 'minimal',
+		promptVariant: 'writer',
+	},
+	{
+		name: 'writer-minimal-scheduler',
+		mode: 'scheduler',
+		profile: 'minimal',
+		promptVariant: 'writer',
+	},
 
 	// XML fallback
 	{
@@ -172,6 +199,34 @@ const variants: Variant[] = [
 		profile: 'minimal',
 		toolsDisabled: true,
 	},
+	{
+		name: 'writer-minimal-normal-xml',
+		mode: 'normal',
+		profile: 'minimal',
+		promptVariant: 'writer',
+		toolsDisabled: true,
+	},
+	{
+		name: 'writer-minimal-auto-accept-xml',
+		mode: 'auto-accept',
+		profile: 'minimal',
+		promptVariant: 'writer',
+		toolsDisabled: true,
+	},
+	{
+		name: 'writer-minimal-plan-xml',
+		mode: 'plan',
+		profile: 'minimal',
+		promptVariant: 'writer',
+		toolsDisabled: true,
+	},
+	{
+		name: 'writer-minimal-scheduler-xml',
+		mode: 'scheduler',
+		profile: 'minimal',
+		promptVariant: 'writer',
+		toolsDisabled: true,
+	},
 ];
 
 // Generate
@@ -204,6 +259,7 @@ for (const v of variants) {
 		label: [
 			`mode:${v.mode}`,
 			`profile:${v.profile}`,
+			v.promptVariant ? `variant:${v.promptVariant}` : '',
 			v.toolsDisabled ? 'xml-fallback' : '',
 		]
 			.filter(Boolean)

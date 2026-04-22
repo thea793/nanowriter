@@ -3,7 +3,7 @@ import {homedir, platform, release} from 'os';
 import {basename, dirname, join, normalize} from 'path';
 import {fileURLToPath} from 'url';
 import {isSingleToolProfile} from '@/tools/tool-profiles';
-import type {TuneConfig} from '@/types/config';
+import type {PromptVariant, TuneConfig} from '@/types/config';
 import {TUNE_DEFAULTS} from '@/types/config';
 import type {DevelopmentMode} from '@/types/core';
 import {getLogger} from '@/utils/logging';
@@ -37,6 +37,21 @@ function loadSection(name: string): string {
 		sectionCache.set(name, '');
 		return '';
 	}
+}
+
+function loadVariantSection(
+	name: string,
+	promptVariant: PromptVariant = 'default',
+): string {
+	if (promptVariant === 'writer') {
+		const writerName = `${name}-writer`;
+		const writerContent = loadSection(writerName);
+		if (writerContent) {
+			return writerContent;
+		}
+	}
+
+	return loadSection(name);
 }
 
 /** Reset section cache for testing. */
@@ -151,15 +166,18 @@ export function buildSystemPrompt(
 ): string {
 	const tune = tuneConfig ?? TUNE_DEFAULTS;
 	const singleTool = tune.enabled && isSingleToolProfile(tune.toolProfile);
+	const promptVariant = tune.promptVariant ?? 'default';
 	const toolSet = new Set(availableToolNames);
 	const sections: string[] = [];
 
 	// Always included
-	sections.push(loadSection('identity'));
-	sections.push(loadSection('core-principles'));
+	sections.push(loadVariantSection('identity', promptVariant));
+	sections.push(loadVariantSection('core-principles', promptVariant));
 
 	// Mode-specific task approach
-	sections.push(loadSection(`task-approach-${developmentMode}`));
+	sections.push(
+		loadVariantSection(`task-approach-${developmentMode}`, promptVariant),
+	);
 
 	// Tool rules — XML variant when native tool calling is disabled
 	let toolRules = loadSection(toolsDisabled ? 'tool-rules-xml' : 'tool-rules');
@@ -218,14 +236,14 @@ export function buildSystemPrompt(
 
 	// Asking questions — only if ask_user is available
 	if (toolSet.has('ask_user')) {
-		sections.push(loadSection('asking-questions'));
+		sections.push(loadVariantSection('asking-questions', promptVariant));
 	}
 
 	// Coding practices and constraints — not needed in plan mode
 	// (plan task approach already covers the relevant guidance)
 	if (developmentMode !== 'plan') {
 		sections.push(loadSection('coding-practices'));
-		sections.push(loadSection('constraints'));
+		sections.push(loadVariantSection('constraints', promptVariant));
 	}
 
 	// Subagents — only if the agent tool is available

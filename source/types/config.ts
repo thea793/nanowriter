@@ -179,6 +179,7 @@ export interface MCPServerConfig {
 
 // Tune configuration for runtime model tuning via /tune command
 export type ToolProfile = 'full' | 'minimal';
+export type PromptVariant = 'default' | 'writer';
 
 // Model parameters passed directly to AI SDK streamText/generateText
 export interface ModelParameters {
@@ -197,12 +198,14 @@ export interface TuneConfig {
 	aggressiveCompact: boolean;
 	disableNativeTools?: boolean;
 	modelParameters?: ModelParameters;
+	promptVariant?: PromptVariant;
 }
 
 export const TUNE_DEFAULTS: TuneConfig = {
 	enabled: false,
 	toolProfile: 'full',
 	aggressiveCompact: false,
+	promptVariant: 'default',
 };
 
 export interface UserPreferences {

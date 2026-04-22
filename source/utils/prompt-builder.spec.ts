@@ -29,12 +29,21 @@ const TUNE_MINIMAL: TuneConfig = {
 	enabled: true,
 	toolProfile: 'minimal',
 	aggressiveCompact: false,
+	promptVariant: 'default',
 };
 
 const TUNE_FULL: TuneConfig = {
 	enabled: true,
 	toolProfile: 'full',
 	aggressiveCompact: false,
+	promptVariant: 'default',
+};
+
+const TUNE_WRITER: TuneConfig = {
+	enabled: true,
+	toolProfile: 'minimal',
+	aggressiveCompact: false,
+	promptVariant: 'writer',
 };
 
 // ============================================================================
@@ -51,6 +60,13 @@ test('buildSystemPrompt - always includes core principles', t => {
 	const result = buildSystemPrompt('normal', undefined, ALL_TOOLS);
 	t.true(result.includes('CORE PRINCIPLES'));
 	t.true(result.includes('Technical accuracy'));
+});
+
+test('buildSystemPrompt - writer variant uses writer identity and principles', t => {
+	const result = buildSystemPrompt('normal', TUNE_WRITER, ALL_TOOLS);
+	t.true(result.includes('Nanowriter'));
+	t.true(result.includes('writing-focused AI assistant'));
+	t.true(result.includes('Writing quality over process theatre'));
 });
 
 test('buildSystemPrompt - always includes system information', t => {
@@ -86,6 +102,12 @@ test('buildSystemPrompt - plan mode includes planning approach', t => {
 test('buildSystemPrompt - scheduler mode includes scheduler approach', t => {
 	const result = buildSystemPrompt('scheduler', undefined, ALL_TOOLS);
 	t.true(result.includes('scheduled task autonomously'));
+});
+
+test('buildSystemPrompt - writer variant uses writer planning approach', t => {
+	const result = buildSystemPrompt('plan', TUNE_WRITER, ALL_TOOLS);
+	t.true(result.includes('writing strategy'));
+	t.true(result.includes('document organization'));
 });
 
 // ============================================================================
@@ -137,6 +159,13 @@ test('buildSystemPrompt - includes asking questions when ask_user available', t 
 	t.true(result.includes('ASKING QUESTIONS'));
 });
 
+test('buildSystemPrompt - writer variant uses writer asking questions guidance', t => {
+	const result = buildSystemPrompt('normal', TUNE_WRITER, ['ask_user']);
+	t.true(result.includes('audience'));
+	t.true(result.includes('citation style'));
+	t.true(result.includes('light edit vs substantial rewrite'));
+});
+
 test('buildSystemPrompt - includes native tool preference when bash + search tools', t => {
 	const result = buildSystemPrompt('normal', undefined, ['execute_bash', 'find_files', 'search_file_contents']);
 	t.true(result.includes('TOOL SELECTION'));
@@ -175,6 +204,12 @@ test('buildSystemPrompt - plan mode excludes coding practices', t => {
 test('buildSystemPrompt - plan mode excludes constraints', t => {
 	const result = buildSystemPrompt('plan', undefined, ALL_TOOLS);
 	t.false(result.includes('## CONSTRAINTS'));
+});
+
+test('buildSystemPrompt - writer variant uses writer constraints', t => {
+	const result = buildSystemPrompt('normal', TUNE_WRITER, ALL_TOOLS);
+	t.true(result.includes('professional voice'));
+	t.true(result.includes('Do not invent citations'));
 });
 
 // ============================================================================
