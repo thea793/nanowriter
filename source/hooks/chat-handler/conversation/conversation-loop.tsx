@@ -4,6 +4,8 @@ import AssistantMessage from '@/components/assistant-message';
 import {ErrorMessage, InfoMessage} from '@/components/message-box';
 import UserMessage from '@/components/user-message';
 import {getAppConfig} from '@/config/index';
+import {getModelPricing} from '@/models/index';
+import {createTokenizer} from '@/tokenization/index';
 import {parseToolCalls} from '@/tool-calling/index';
 import {loadTasks} from '@/tools/tasks/storage';
 import type {Task} from '@/tools/tasks/types';
@@ -17,6 +19,12 @@ import type {
 	ToolCall,
 	ToolResult,
 } from '@/types/core';
+import type {BillableUsage, UsageCost} from '@/types/usage';
+import {
+	calculateToolDefinitionsTokens,
+	calculateUsageCost,
+} from '@/usage/calculator';
+import {recordCurrentUsage} from '@/usage/tracker';
 import {performAutoCompact} from '@/utils/auto-compact';
 import {formatElapsedTime, getRandomAdjective} from '@/utils/completion-note';
 import {MessageBuilder} from '@/utils/message-builder';
@@ -200,6 +208,12 @@ export const processAssistantResponse = async (
 		throw new Error('No response received from model');
 	}
 
+	const pricing = await getModelPricing(currentModel);
+
+	if (result.usage && result.usage.totalTokens > 0) {
+		recordCurrentUsage(currentProvider, currentModel, result.usage, pricing);
+	}
+
 	const message = result.choices[0].message;
 	const toolCalls = message.tool_calls || null;
 	const fullContent = message.content || '';
@@ -268,6 +282,43 @@ export const processAssistantResponse = async (
 	const parsedToolCalls = parseResult.toolCalls;
 	const cleanedContent = parseResult.cleanedContent;
 
+	let assistantTurnUsage: BillableUsage | null =
+		result.usage && result.usage.totalTokens > 0 ? result.usage : null;
+	let assistantTurnCost: UsageCost | null =
+		pricing && assistantTurnUsage
+			? calculateUsageCost(assistantTurnUsage, pricing)
+			: null;
+	let assistantTurnCostEstimated = false;
+
+	if (!assistantTurnUsage && pricing) {
+		let tokenizer;
+		try {
+			tokenizer = createTokenizer(currentProvider, currentModel);
+		} catch {
+			tokenizer = createTokenizer('', '');
+		}
+
+		const inputTokens =
+			tokenizer.countTokens(systemMessage) +
+			messages.reduce((sum, msg) => sum + tokenizer.countTokens(msg), 0) +
+			(result.toolsDisabled
+				? 0
+				: calculateToolDefinitionsTokens(Object.keys(tools).length));
+		const outputTokens = tokenizer.encode(cleanedContent || '');
+
+		assistantTurnUsage = {
+			inputTokens,
+			outputTokens,
+			totalTokens: inputTokens + outputTokens,
+		};
+		assistantTurnCost = calculateUsageCost(assistantTurnUsage, pricing);
+		assistantTurnCostEstimated = true;
+
+		if (tokenizer.free) {
+			tokenizer.free();
+		}
+	}
+
 	// Combine native tool calls with any parsed from content (XML fallback path)
 	// Native and parsed are mutually exclusive: native comes from tool-calling models,
 	// parsed comes from non-tool-calling models using XML in text
@@ -301,6 +352,9 @@ export const processAssistantResponse = async (
 				key={`assistant-${getNextComponentKey()}`}
 				message={cleanedContent}
 				model={currentModel}
+				turnUsage={assistantTurnUsage}
+				turnCost={assistantTurnCost}
+				isEstimatedCost={assistantTurnCostEstimated}
 			/>,
 		);
 	}

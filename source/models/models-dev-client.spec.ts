@@ -1,6 +1,7 @@
 import test from 'ava';
 import {
 	getModelContextLimit,
+	getModelPricing,
 	getSessionContextLimit,
 	resetSessionContextLimit,
 	setSessionContextLimit,
@@ -123,6 +124,30 @@ test('getModelContextLimit - returns a number for phi3 (models.dev)', async t =>
 test('getModelContextLimit - fetches from models.dev for popular API models', async t => {
 	const limit = await getModelContextLimit('gpt-4');
 	t.true(limit === null || typeof limit === 'number');
+});
+
+test('getModelPricing - handles all example configured models', async t => {
+	const configuredModels = [
+		'openai/gpt-4o-mini',
+		'anthropic/claude-3-haiku',
+		'openai/gpt-4o',
+		'llama3.2',
+		'qwen2.5-coder',
+		'local-model-1',
+		'local-model-2',
+		'glm-4.7',
+		'glm-4.5',
+		'glm-4.5-air',
+	];
+
+	for (const model of configuredModels) {
+		const pricing = await getModelPricing(model);
+		t.true(
+			pricing === null ||
+				(typeof pricing.input === 'number' && typeof pricing.output === 'number'),
+			`pricing lookup should succeed or return null for ${model}`,
+		);
+	}
 });
 
 // ============================================================================

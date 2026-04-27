@@ -2,7 +2,7 @@ import test from 'ava';
 import React from 'react';
 import {renderWithTheme} from '../../test-utils/render-with-theme.js';
 import type {Message} from '../../types/core.js';
-import type {TokenBreakdown} from '../../types/usage.js';
+import type {BillableUsage, TokenBreakdown, UsageCost} from '../../types/usage.js';
 import {UsageDisplay} from './usage-display.js';
 
 console.log(`\nusage-display.spec.tsx – ${React.version}`);
@@ -16,6 +16,22 @@ function createMockBreakdown(): TokenBreakdown {
 		toolResults: 300,
 		toolDefinitions: 200,
 		total: 2800, // Sum of all categories
+	};
+}
+
+function createMockBillableUsage(): BillableUsage {
+	return {
+		inputTokens: 1800,
+		outputTokens: 1000,
+		totalTokens: 2800,
+	};
+}
+
+function createMockCost(): UsageCost {
+	return {
+		inputUsd: 0.0036,
+		outputUsd: 0.01,
+		totalUsd: 0.0136,
 	};
 }
 
@@ -94,6 +110,80 @@ test('UsageDisplay displays overall usage section', t => {
 	const output = lastFrame();
 	t.truthy(output);
 	t.regex(output!, /Overall Usage/);
+});
+
+test('UsageDisplay shows cost inline with tokens', t => {
+	const {lastFrame} = renderWithTheme(
+		<UsageDisplay
+			provider="openai"
+			model="gpt-4"
+			contextLimit={8000}
+			currentTokens={2800}
+			breakdown={createMockBreakdown()}
+			messages={createMockMessages()}
+			tokenizerName="cl100k_base"
+			getMessageTokens={mockGetMessageTokens}
+			pricing={{input: 2, output: 10}}
+			billableUsage={createMockBillableUsage()}
+			cost={createMockCost()}
+		/>,
+	);
+
+	const output = lastFrame();
+	t.truthy(output);
+	t.regex(output!, /2,800 \/ 8,000 tokens/);
+	t.regex(output!, /\| \$0\.0136/);
+	t.regex(output!, /Billable Tokens:/);
+	t.regex(output!, /\$0\.003600/);
+	t.regex(output!, /\$0\.0100/);
+	t.regex(output!, /= \$0\.0136/);
+});
+
+test('UsageDisplay shows estimated cost inline when exact usage is unavailable', t => {
+	const {lastFrame} = renderWithTheme(
+		<UsageDisplay
+			provider="openai"
+			model="gpt-4"
+			contextLimit={8000}
+			currentTokens={2800}
+			breakdown={createMockBreakdown()}
+			messages={createMockMessages()}
+			tokenizerName="cl100k_base"
+			getMessageTokens={mockGetMessageTokens}
+			pricing={{input: 2, output: 10}}
+			billableUsage={createMockBillableUsage()}
+			cost={createMockCost()}
+			isEstimatedUsage={true}
+		/>,
+	);
+
+	const output = lastFrame();
+	t.truthy(output);
+	t.regex(output!, /\| est\. \$0\.0136/);
+	t.regex(output!, /Estimated Billable Tokens:/);
+	t.regex(output!, /est\. \$0\.003600/);
+	t.regex(output!, /\$0\.0100/);
+	t.regex(output!, /= \$0\.0136/);
+});
+
+test('UsageDisplay shows pricing hint before billable usage exists', t => {
+	const {lastFrame} = renderWithTheme(
+		<UsageDisplay
+			provider="openai"
+			model="gpt-4"
+			contextLimit={8000}
+			currentTokens={2800}
+			breakdown={createMockBreakdown()}
+			messages={createMockMessages()}
+			tokenizerName="cl100k_base"
+			getMessageTokens={mockGetMessageTokens}
+			pricing={{input: 2, output: 10}}
+		/>,
+	);
+
+	const output = lastFrame();
+	t.truthy(output);
+	t.regex(output!, /Rates:/);
 });
 
 test('UsageDisplay displays usage percentage', t => {

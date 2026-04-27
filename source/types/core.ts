@@ -151,6 +151,7 @@ export interface LLMChatResponse {
 	choices: Array<{
 		message: LLMMessage;
 	}>;
+	usage?: import('@/types/usage').BillableUsage;
 	// Whether native tools were disabled for this request (XML fallback path)
 	// When true, the conversation loop should parse response text for XML tool calls
 	toolsDisabled?: boolean;

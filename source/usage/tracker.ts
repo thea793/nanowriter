@@ -6,17 +6,43 @@
 import {randomBytes} from 'node:crypto';
 
 import {getModelContextLimit} from '@/models/index';
+import type {ModelPricing} from '@/models/models-types';
 import type {Message} from '@/types/core';
 import type {Tokenizer} from '@/types/tokenization';
-import type {CurrentSessionStats, SessionUsage} from '../types/usage';
-import {calculateTokenBreakdown} from './calculator';
+import type {
+	BillableUsage,
+	CurrentSessionStats,
+	SessionUsage,
+	UsageCost,
+} from '../types/usage';
+import {calculateTokenBreakdown, calculateUsageCost} from './calculator';
 import {addSession} from './storage';
+
+function createEmptyBillableUsage(): BillableUsage {
+	return {
+		inputTokens: 0,
+		outputTokens: 0,
+		totalTokens: 0,
+		reasoningTokens: 0,
+		cachedInputTokens: 0,
+	};
+}
+
+function createEmptyUsageCost(): UsageCost {
+	return {
+		inputUsd: 0,
+		outputUsd: 0,
+		totalUsd: 0,
+	};
+}
 
 export class SessionTracker {
 	private sessionId: string;
 	private startTime: number;
 	private provider: string;
 	private model: string;
+	private billableUsage: BillableUsage = createEmptyBillableUsage();
+	private cost: UsageCost = createEmptyUsageCost();
 
 	constructor(provider: string, model: string) {
 		this.sessionId = this.generateSessionId();
@@ -41,6 +67,8 @@ export class SessionTracker {
 
 		return {
 			tokens: breakdown,
+			billableUsage: {...this.billableUsage},
+			cost: {...this.cost},
 			messageCount: messages.length,
 			startTime: this.startTime,
 			provider: this.provider,
@@ -60,6 +88,8 @@ export class SessionTracker {
 			provider: this.provider,
 			model: this.model,
 			tokens: breakdown,
+			billableUsage: {...this.billableUsage},
+			cost: {...this.cost},
 			messageCount: messages.length,
 			duration,
 		};
@@ -70,6 +100,39 @@ export class SessionTracker {
 	updateProviderModel(provider: string, model: string): void {
 		this.provider = provider;
 		this.model = model;
+	}
+
+	recordBillableUsage(
+		usage: BillableUsage,
+		pricing: ModelPricing | null = null,
+	): void {
+		this.billableUsage = {
+			inputTokens: this.billableUsage.inputTokens + usage.inputTokens,
+			outputTokens: this.billableUsage.outputTokens + usage.outputTokens,
+			totalTokens: this.billableUsage.totalTokens + usage.totalTokens,
+			reasoningTokens:
+				(this.billableUsage.reasoningTokens ?? 0) +
+				(usage.reasoningTokens ?? 0),
+			cachedInputTokens:
+				(this.billableUsage.cachedInputTokens ?? 0) +
+				(usage.cachedInputTokens ?? 0),
+		};
+
+		if (pricing) {
+			const usageCost = calculateUsageCost(usage, pricing);
+			this.cost = {
+				inputUsd: this.cost.inputUsd + usageCost.inputUsd,
+				outputUsd: this.cost.outputUsd + usageCost.outputUsd,
+				totalUsd: this.cost.totalUsd + usageCost.totalUsd,
+			};
+		}
+	}
+
+	getUsageSummary(): {billableUsage: BillableUsage; cost: UsageCost} {
+		return {
+			billableUsage: {...this.billableUsage},
+			cost: {...this.cost},
+		};
 	}
 
 	getSessionInfo(): {
@@ -95,6 +158,20 @@ export function initializeSession(provider: string, model: string): void {
 
 export function getCurrentSession(): SessionTracker | null {
 	return currentSessionTracker;
+}
+
+export function recordCurrentUsage(
+	provider: string,
+	model: string,
+	usage: BillableUsage,
+	pricing: ModelPricing | null = null,
+): void {
+	if (!currentSessionTracker) {
+		currentSessionTracker = new SessionTracker(provider, model);
+	}
+
+	currentSessionTracker.updateProviderModel(provider, model);
+	currentSessionTracker.recordBillableUsage(usage, pricing);
 }
 
 export function clearCurrentSession(): void {

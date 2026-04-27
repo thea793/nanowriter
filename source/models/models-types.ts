@@ -2,6 +2,13 @@
  * Type definitions for models.dev API data structures
  */
 
+export interface ModelPricing {
+	input: number;
+	output: number;
+	cache_read?: number;
+	cache_write?: number;
+}
+
 export type ModelsDevModel = {
 	id: string;
 	name: string;
@@ -10,12 +17,7 @@ export type ModelsDevModel = {
 	reasoning: boolean;
 	temperature: boolean;
 	tool_call: boolean;
-	cost: {
-		input: number;
-		output: number;
-		cache_read?: number;
-		cache_write?: number;
-	};
+	cost: ModelPricing;
 	limit: {
 		context: number;
 		output: number;
@@ -61,8 +63,5 @@ export interface ModelInfo {
 	contextLimit: number;
 	outputLimit: number;
 	supportsToolCalls: boolean;
-	cost: {
-		input: number;
-		output: number;
-	};
+	cost: ModelPricing;
 }

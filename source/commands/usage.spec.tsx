@@ -229,6 +229,18 @@ test('usage command displays overall usage section', async t => {
 	t.regex(output!, /Overall Usage/);
 });
 
+test('usage command displays pricing information', async t => {
+	const messages = createMessages();
+	const metadata = createMockMetadata('openai', 'gpt-4');
+
+	const result = await usageCommand.handler([], messages, metadata);
+	const {lastFrame} = renderWithTheme(result);
+
+	const output = lastFrame();
+	t.truthy(output);
+	t.regex(output!, /Estimated Billable Tokens:|Rates:|Pricing unavailable/);
+});
+
 test('usage command displays category breakdown', async t => {
 	const messages = createMessages();
 	const metadata = createMockMetadata();

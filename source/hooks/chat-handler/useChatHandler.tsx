@@ -4,6 +4,7 @@ import {ConversationStateManager} from '@/app/utils/conversation-state';
 import UserMessage from '@/components/user-message';
 import {getAppConfig} from '@/config/index';
 import {CommandIntegration} from '@/custom-commands/command-integration';
+import {getModelPricing} from '@/models/index';
 import {promptHistory} from '@/prompt-history';
 import type {Message} from '@/types/core';
 import {MessageBuilder} from '@/utils/message-builder';
@@ -214,6 +215,7 @@ export function useChatHandler({
 			: undefined;
 		const displayMessage =
 			assembledFromHistory === message ? lastEntry.displayValue : message;
+		const pricing = await getModelPricing(currentModel);
 
 		// Add user message to chat using display version (with placeholders)
 		// Pass the full assembled message for accurate token counting
@@ -222,6 +224,7 @@ export function useChatHandler({
 				key={`user-${getNextComponentKey()}`}
 				message={displayMessage}
 				tokenContent={message}
+				pricing={pricing}
 			/>,
 		);
 

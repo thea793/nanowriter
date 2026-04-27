@@ -37,6 +37,22 @@ test('UserMessage renders with basic message', t => {
 	t.regex(output!, /Hello world/);
 });
 
+test('UserMessage shows estimated input token cost when pricing is provided', t => {
+	const {lastFrame} = render(
+		<MockThemeProvider>
+			<UserMessage
+				message="Hello world"
+				pricing={{input: 2.5, output: 10}}
+			/>
+		</MockThemeProvider>,
+	);
+
+	const output = lastFrame();
+	t.truthy(output);
+	t.regex(output!, /~\d+ tokens/);
+	t.regex(output!, /est\. \$0\./);
+});
+
 test('UserMessage renders without file placeholders', t => {
 	const {lastFrame} = render(
 		<MockThemeProvider>

@@ -8,7 +8,11 @@ import {TIMEOUT_HTTP_BODY_MS, TIMEOUT_HTTP_HEADERS_MS} from '@/constants';
 import {formatError} from '@/utils/error-formatter';
 import {getLogger} from '@/utils/logging';
 import {readCache, writeCache} from './models-cache.js';
-import type {ModelInfo, ModelsDevDatabase} from './models-types.js';
+import type {
+	ModelInfo,
+	ModelPricing,
+	ModelsDevDatabase,
+} from './models-types.js';
 
 const MODELS_DEV_API_URL = 'https://models.dev/api.json';
 
@@ -221,6 +225,8 @@ async function findModelById(modelId: string): Promise<ModelInfo | null> {
 					cost: {
 						input: model.cost?.input ?? 0,
 						output: model.cost?.output ?? 0,
+						cache_read: model.cost?.cache_read,
+						cache_write: model.cost?.cache_write,
 					},
 				};
 			}
@@ -279,6 +285,8 @@ async function findModelByName(modelName: string): Promise<ModelInfo | null> {
 					cost: {
 						input: model.cost?.input ?? 0,
 						output: model.cost?.output ?? 0,
+						cache_read: model.cost?.cache_read,
+						cache_write: model.cost?.cache_write,
 					},
 				};
 			}
@@ -311,6 +319,8 @@ async function findModelByName(modelName: string): Promise<ModelInfo | null> {
 					cost: {
 						input: model.cost?.input ?? 0,
 						output: model.cost?.output ?? 0,
+						cache_read: model.cost?.cache_read,
+						cache_write: model.cost?.cache_write,
 					},
 				};
 			}
@@ -318,6 +328,26 @@ async function findModelByName(modelName: string): Promise<ModelInfo | null> {
 	}
 
 	return bestMatch;
+}
+
+function normalizeModelLookupId(modelId: string): string {
+	return modelId.endsWith(':cloud') || modelId.endsWith('-cloud')
+		? modelId.slice(0, -6)
+		: modelId;
+}
+
+async function resolveModelInfo(modelId: string): Promise<ModelInfo | null> {
+	const normalizedModelId = normalizeModelLookupId(modelId);
+
+	// Try models.dev exact ID match first (primary source)
+	let modelInfo = await findModelById(normalizedModelId);
+
+	// Try models.dev partial name match if exact match fails
+	if (!modelInfo) {
+		modelInfo = await findModelByName(normalizedModelId);
+	}
+
+	return modelInfo;
 }
 
 /**
@@ -386,19 +416,8 @@ export async function getModelContextLimit(
 			}
 		}
 
-		// Strip :cloud or -cloud suffix if present (Ollama cloud models)
-		const normalizedModelId =
-			modelId.endsWith(':cloud') || modelId.endsWith('-cloud')
-				? modelId.slice(0, -6) // Remove ":cloud" or "-cloud"
-				: modelId;
-
-		// Try models.dev exact ID match first (primary source)
-		let modelInfo = await findModelById(normalizedModelId);
-
-		// Try models.dev partial name match if exact match fails
-		if (!modelInfo) {
-			modelInfo = await findModelByName(normalizedModelId);
-		}
+		const normalizedModelId = normalizeModelLookupId(modelId);
+		const modelInfo = await resolveModelInfo(modelId);
 
 		// If found in models.dev, return that
 		if (modelInfo) {
@@ -426,6 +445,25 @@ export async function getModelContextLimit(
 		logger.error(
 			{error: formatError(error), modelId},
 			'Error getting model context limit',
+		);
+		return null;
+	}
+}
+
+/**
+ * Get token pricing for a model from models.dev
+ */
+export async function getModelPricing(
+	modelId: string,
+): Promise<ModelPricing | null> {
+	try {
+		const modelInfo = await resolveModelInfo(modelId);
+		return modelInfo?.cost ?? null;
+	} catch (error) {
+		const logger = getLogger();
+		logger.error(
+			{error: formatError(error), modelId},
+			'Error getting model pricing',
 		);
 		return null;
 	}

@@ -6,9 +6,14 @@ import {Box, Text} from 'ink';
 import {TitledBoxWithPreferences} from '@/components/ui/titled-box';
 import {useTerminalWidth} from '@/hooks/useTerminalWidth';
 import {useTheme} from '@/hooks/useTheme';
+import type {ModelPricing} from '@/models/models-types.js';
 import type {Message} from '@/types/core.js';
-import type {TokenBreakdown} from '@/types/usage.js';
-import {formatTokenCount, getUsageStatusColor} from '@/usage/calculator.js';
+import type {BillableUsage, TokenBreakdown, UsageCost} from '@/types/usage.js';
+import {
+	formatTokenCount,
+	formatUsd,
+	getUsageStatusColor,
+} from '@/usage/calculator.js';
 import {ProgressBar} from './progress-bar.js';
 
 interface UsageDisplayProps {
@@ -20,6 +25,10 @@ interface UsageDisplayProps {
 	messages: Message[];
 	tokenizerName: string;
 	getMessageTokens: (message: Message) => number;
+	pricing?: ModelPricing | null;
+	billableUsage?: BillableUsage | null;
+	cost?: UsageCost | null;
+	isEstimatedUsage?: boolean;
 }
 
 export function UsageDisplay({
@@ -31,6 +40,10 @@ export function UsageDisplay({
 	messages,
 	tokenizerName,
 	getMessageTokens,
+	pricing = null,
+	billableUsage = null,
+	cost = null,
+	isEstimatedUsage = false,
 }: UsageDisplayProps) {
 	const boxWidth = useTerminalWidth();
 	const {colors} = useTheme();
@@ -77,6 +90,9 @@ export function UsageDisplay({
 		messages.length > 0
 			? Math.max(...messages.map(msg => getMessageTokens(msg)))
 			: 0;
+	const hasBillableUsage =
+		billableUsage !== null && billableUsage.totalTokens > 0 && cost !== null;
+	const costPrefix = isEstimatedUsage ? 'est. ' : '';
 
 	// Responsive layout calculations based on terminal width
 	// For narrow terminals, reduce space for bars
@@ -114,6 +130,13 @@ export function UsageDisplay({
 				<Text color={colors.secondary}>
 					{formatTokenCount(currentTokens)} /{' '}
 					{contextLimit ? formatTokenCount(contextLimit) : 'Unknown'} tokens
+					{hasBillableUsage ? (
+						<Text color={colors.success}>
+							{' '}
+							| {costPrefix}
+							{formatUsd(cost.totalUsd)}
+						</Text>
+					) : null}
 				</Text>
 			</Box>
 
@@ -233,6 +256,41 @@ export function UsageDisplay({
 					</Text>
 				</Text>
 			</Box>
+			{hasBillableUsage ? (
+				<Box marginBottom={1}>
+					<Text color={colors.secondary}>
+						{isEstimatedUsage
+							? 'Estimated Billable Tokens:'
+							: 'Billable Tokens:'}{' '}
+						<Text color={colors.text}>
+							{formatTokenCount(billableUsage.inputTokens)} in /{' '}
+							{formatTokenCount(billableUsage.outputTokens)} out
+						</Text>
+						<Text color={colors.success}>
+							{' '}
+							| {costPrefix}
+							{formatUsd(cost.inputUsd)} + {formatUsd(cost.outputUsd)} ={' '}
+							{formatUsd(cost.totalUsd)}
+						</Text>
+					</Text>
+				</Box>
+			) : pricing ? (
+				<Box marginBottom={1}>
+					<Text color={colors.secondary}>
+						Rates:{' '}
+						<Text color={colors.text}>
+							{formatUsd(pricing.input)}/1M input, {formatUsd(pricing.output)}
+							/1M output
+						</Text>
+					</Text>
+				</Box>
+			) : (
+				<Box marginBottom={1}>
+					<Text color={colors.secondary}>
+						Pricing unavailable for this model.
+					</Text>
+				</Box>
+			)}
 
 			{/* Model Information */}
 			<Box marginTop={1} marginBottom={1}>

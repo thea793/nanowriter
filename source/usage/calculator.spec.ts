@@ -3,8 +3,11 @@ import type {Tokenizer} from '@/types/tokenization.js';
 import test from 'ava';
 import {
 	calculateTokenBreakdown,
+	calculateUsageCost,
 	calculateToolDefinitionsTokens,
+	estimateBillableUsageFromBreakdown,
 	formatTokenCount,
+	formatUsd,
 	getUsageStatusColor,
 } from './calculator.js';
 
@@ -296,6 +299,55 @@ test('formatTokenCount handles edge cases', t => {
 	t.is(formatTokenCount(1001), '1,001');
 	t.is(formatTokenCount(10001), '10,001');
 	t.is(formatTokenCount(100001), '100,001');
+});
+
+// ============================================================================
+// Cost Calculation Tests
+// ============================================================================
+
+test('calculateUsageCost computes input and output cost', t => {
+	const cost = calculateUsageCost(
+		{
+			inputTokens: 2000,
+			outputTokens: 1000,
+			totalTokens: 3000,
+		},
+		{
+			input: 2.5,
+			output: 10,
+		},
+	);
+
+	t.is(cost.inputUsd, 0.005);
+	t.is(cost.outputUsd, 0.01);
+	t.is(cost.totalUsd, 0.015);
+});
+
+test('estimateBillableUsageFromBreakdown splits input and output tokens', t => {
+	const usage = estimateBillableUsageFromBreakdown({
+		system: 1000,
+		userMessages: 500,
+		assistantMessages: 800,
+		toolResults: 300,
+		toolDefinitions: 200,
+		total: 2800,
+	});
+
+	t.deepEqual(usage, {
+		inputTokens: 2000,
+		outputTokens: 800,
+		totalTokens: 2800,
+	});
+});
+
+test('formatUsd formats zero and very small amounts', t => {
+	t.is(formatUsd(0), '$0.00');
+	t.is(formatUsd(0.000345), '$0.000345');
+});
+
+test('formatUsd formats medium and large amounts', t => {
+	t.is(formatUsd(0.125), '$0.1250');
+	t.is(formatUsd(2.5), '$2.50');
 });
 
 // ============================================================================

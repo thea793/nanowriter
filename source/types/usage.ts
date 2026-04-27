@@ -11,6 +11,26 @@ export interface TokenBreakdown {
 }
 
 /**
+ * Provider-reported billable token usage
+ */
+export interface BillableUsage {
+	inputTokens: number;
+	outputTokens: number;
+	totalTokens: number;
+	reasoningTokens?: number;
+	cachedInputTokens?: number;
+}
+
+/**
+ * USD cost breakdown
+ */
+export interface UsageCost {
+	inputUsd: number;
+	outputUsd: number;
+	totalUsd: number;
+}
+
+/**
  * Session usage data
  */
 export interface SessionUsage {
@@ -19,6 +39,8 @@ export interface SessionUsage {
 	provider: string;
 	model: string;
 	tokens: TokenBreakdown;
+	billableUsage?: BillableUsage;
+	cost?: UsageCost;
 	messageCount: number;
 	duration?: number; // Session duration in milliseconds
 }
@@ -49,6 +71,8 @@ export interface UsageData {
  */
 export interface CurrentSessionStats {
 	tokens: TokenBreakdown;
+	billableUsage: BillableUsage;
+	cost: UsageCost;
 	messageCount: number;
 	startTime: number;
 	provider: string;

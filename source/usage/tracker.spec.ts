@@ -10,6 +10,7 @@ import {
 	clearCurrentSession,
 	getCurrentSession,
 	initializeSession,
+	recordCurrentUsage,
 } from './tracker.js';
 
 console.log('\ntracker.spec.ts');
@@ -56,6 +57,7 @@ test.before(() => {
 test.beforeEach(() => {
 	const testDir = createTestDir();
 	process.env.XDG_CONFIG_HOME = testDir;
+	process.env.XDG_DATA_HOME = testDir;
 	clearCurrentSession(); // Clear any lingering session from previous tests
 });
 
@@ -63,8 +65,8 @@ test.afterEach(() => {
 	clearCurrentSession();
 	clearUsageData();
 	try {
-		if (process.env.XDG_CONFIG_HOME) {
-			fs.rmSync(process.env.XDG_CONFIG_HOME, {recursive: true, force: true});
+		if (process.env.XDG_DATA_HOME) {
+			fs.rmSync(process.env.XDG_DATA_HOME, {recursive: true, force: true});
 		}
 	} catch (error) {
 		// Ignore cleanup errors
@@ -362,6 +364,33 @@ test('initializeSession replaces existing session', t => {
 	t.not(info1.id, info2.id);
 	t.is(info2.provider, 'anthropic');
 	t.is(info2.model, 'claude-3-opus');
+});
+
+test('recordCurrentUsage stores billable tokens and cost', t => {
+	recordCurrentUsage(
+		'openai',
+		'gpt-4',
+		{
+			inputTokens: 1200,
+			outputTokens: 800,
+			totalTokens: 2000,
+		},
+		{
+			input: 2.5,
+			output: 10,
+		},
+	);
+
+	const session = getCurrentSession();
+	t.truthy(session);
+
+	const summary = session!.getUsageSummary();
+	t.is(summary.billableUsage.inputTokens, 1200);
+	t.is(summary.billableUsage.outputTokens, 800);
+	t.is(summary.billableUsage.totalTokens, 2000);
+	t.true(Math.abs(summary.cost.inputUsd - 0.003) < 0.0000001);
+	t.true(Math.abs(summary.cost.outputUsd - 0.008) < 0.0000001);
+	t.true(Math.abs(summary.cost.totalUsd - 0.011) < 0.0000001);
 });
 
 // ============================================================================

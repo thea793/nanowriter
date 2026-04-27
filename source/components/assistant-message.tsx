@@ -4,16 +4,22 @@ import {useTerminalWidth} from '@/hooks/useTerminalWidth';
 import {useTheme} from '@/hooks/useTheme';
 import {parseMarkdown} from '@/markdown-parser/index';
 import type {AssistantMessageProps} from '@/types/index';
+import {formatUsd} from '@/usage/calculator';
 import {wrapWithTrimmedContinuations} from '@/utils/text-wrapping';
 import {calculateTokens} from '@/utils/token-calculator';
 
 export default memo(function AssistantMessage({
 	message,
 	model,
+	turnUsage = null,
+	turnCost = null,
+	isEstimatedCost = false,
 }: AssistantMessageProps) {
 	const {colors} = useTheme();
 	const boxWidth = useTerminalWidth();
 	const tokens = calculateTokens(message);
+	const hasTurnCost = turnUsage !== null && turnCost !== null;
+	const costPrefix = isEstimatedCost ? 'est. ' : '';
 
 	// Inner text width: outer width minus left border (1) and padding (1 each side)
 	const textWidth = boxWidth - 3;
@@ -53,7 +59,16 @@ export default memo(function AssistantMessage({
 				<Text>{renderedMessage}</Text>
 			</Box>
 			<Box marginBottom={2}>
-				<Text color={colors.secondary}>~{tokens.toLocaleString()} tokens</Text>
+				<Text color={colors.secondary}>
+					~{tokens.toLocaleString()} tokens
+					{hasTurnCost ? (
+						<Text color={colors.success}>
+							{' '}
+							| {costPrefix}
+							{formatUsd(turnCost.outputUsd)}
+						</Text>
+					) : null}
+				</Text>
 			</Box>
 		</>
 	);

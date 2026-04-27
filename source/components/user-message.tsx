@@ -3,6 +3,7 @@ import {memo} from 'react';
 import {useTerminalWidth} from '@/hooks/useTerminalWidth';
 import {useTheme} from '@/hooks/useTheme';
 import type {UserMessageProps} from '@/types/index';
+import {calculateUsageCost, formatUsd} from '@/usage/calculator';
 import {wrapWithTrimmedContinuations} from '@/utils/text-wrapping';
 import {calculateTokens} from '@/utils/token-calculator';
 
@@ -53,10 +54,22 @@ function parseLineWithPlaceholders(line: string) {
 export default memo(function UserMessage({
 	message,
 	tokenContent,
+	pricing = null,
 }: UserMessageProps) {
 	const {colors} = useTheme();
 	const boxWidth = useTerminalWidth();
 	const tokens = calculateTokens(tokenContent ?? message);
+	const estimatedInputCost =
+		pricing && tokens > 0
+			? calculateUsageCost(
+					{
+						inputTokens: tokens,
+						outputTokens: 0,
+						totalTokens: tokens,
+					},
+					pricing,
+				).inputUsd
+			: null;
 
 	// Inner text width: outer width minus left border (1) and padding (1 each side)
 	const textWidth = boxWidth - 3;
@@ -120,7 +133,15 @@ export default memo(function UserMessage({
 				</Box>
 			</Box>
 			<Box marginBottom={2}>
-				<Text color={colors.secondary}>~{tokens.toLocaleString()} tokens</Text>
+				<Text color={colors.secondary}>
+					~{tokens.toLocaleString()} tokens
+					{estimatedInputCost !== null ? (
+						<Text color={colors.success}>
+							{' '}
+							| est. {formatUsd(estimatedInputCost)}
+						</Text>
+					) : null}
+				</Text>
 			</Box>
 		</>
 	);

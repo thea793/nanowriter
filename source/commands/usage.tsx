@@ -8,14 +8,21 @@ import {UsageDisplay} from '@/components/usage/usage-display';
 import {getAppConfig} from '@/config/index';
 import {loadPreferences} from '@/config/preferences';
 import {getToolManager} from '@/message-handler';
-import {getModelContextLimit, getSessionContextLimit} from '@/models/index';
+import {
+	getModelContextLimit,
+	getModelPricing,
+	getSessionContextLimit,
+} from '@/models/index';
 import {createTokenizer} from '@/tokenization/index';
 import type {Command} from '@/types/commands';
 import type {Message} from '@/types/core';
 import {
 	calculateTokenBreakdown,
 	calculateToolDefinitionsTokens,
+	calculateUsageCost,
+	estimateBillableUsageFromBreakdown,
 } from '@/usage/calculator';
+import {getCurrentSession} from '@/usage/tracker';
 import {getLastBuiltPrompt} from '@/utils/prompt-builder';
 
 export const usageCommand: Command = {
@@ -121,6 +128,19 @@ export const usageCommand: Command = {
 		// Get context limit: session override takes priority
 		const sessionLimit = getSessionContextLimit();
 		const contextLimit = sessionLimit ?? (await getModelContextLimit(model));
+		const pricing = await getModelPricing(model);
+		const sessionTracker = getCurrentSession();
+		const sessionUsage = sessionTracker?.getUsageSummary() ?? null;
+		const hasExactUsage =
+			(sessionUsage?.billableUsage?.totalTokens ?? 0) > 0 &&
+			sessionUsage?.cost != null;
+		const estimatedBillableUsage = pricing
+			? estimateBillableUsageFromBreakdown(breakdown)
+			: null;
+		const estimatedCost =
+			pricing && estimatedBillableUsage
+				? calculateUsageCost(estimatedBillableUsage, pricing)
+				: null;
 
 		return React.createElement(UsageDisplay, {
 			key: `usage-${Date.now()}`,
@@ -132,6 +152,12 @@ export const usageCommand: Command = {
 			messages,
 			tokenizerName,
 			getMessageTokens,
+			pricing,
+			billableUsage: hasExactUsage
+				? (sessionUsage?.billableUsage ?? null)
+				: estimatedBillableUsage,
+			cost: hasExactUsage ? (sessionUsage?.cost ?? null) : estimatedCost,
+			isEstimatedUsage: !hasExactUsage && estimatedBillableUsage !== null,
 		});
 	},
 };

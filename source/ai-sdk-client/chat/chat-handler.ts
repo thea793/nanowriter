@@ -16,6 +16,7 @@ import type {
 	StreamCallbacks,
 	ToolCall,
 } from '@/types/index';
+import type {BillableUsage} from '@/types/usage';
 import {
 	generateCorrelationId,
 	getCorrelationId,
@@ -49,6 +50,49 @@ export interface ChatHandlerParams {
 	maxRetries: number;
 	skipTools?: boolean; // Track if we're retrying without tools
 	modeOverrides?: ModeOverrides;
+}
+
+function normalizeUsageValue(value: unknown): number {
+	return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function normalizeBillableUsage(rawUsage: unknown): BillableUsage | undefined {
+	if (!rawUsage || typeof rawUsage !== 'object') {
+		return undefined;
+	}
+
+	const usage = rawUsage as Record<string, unknown>;
+	const inputTokens = normalizeUsageValue(
+		usage.inputTokens ?? usage.promptTokens,
+	);
+	const outputTokens = normalizeUsageValue(
+		usage.outputTokens ?? usage.completionTokens,
+	);
+	const reasoningTokens = normalizeUsageValue(usage.reasoningTokens);
+	const cachedInputTokens = normalizeUsageValue(usage.cachedInputTokens);
+	const totalTokens = normalizeUsageValue(
+		usage.totalTokens ?? inputTokens + outputTokens + reasoningTokens,
+	);
+
+	// Some providers expose a usage object but populate it with zeros/NaN.
+	// Treat that as missing so the UI can fall back to estimation.
+	if (
+		inputTokens === 0 &&
+		outputTokens === 0 &&
+		totalTokens === 0 &&
+		reasoningTokens === 0 &&
+		cachedInputTokens === 0
+	) {
+		return undefined;
+	}
+
+	return {
+		inputTokens,
+		outputTokens,
+		totalTokens,
+		reasoningTokens,
+		cachedInputTokens,
+	};
 }
 
 /**
@@ -224,11 +268,13 @@ export async function handleChat(
 			flushBuffer();
 
 			// After streaming completes, collect final results
-			const [fullText, resolvedToolCalls, resolvedSteps] = await Promise.all([
-				result.text,
-				result.toolCalls,
-				result.steps,
-			]);
+			const [fullText, resolvedToolCalls, resolvedSteps, totalUsage] =
+				await Promise.all([
+					result.text,
+					result.toolCalls,
+					result.steps,
+					Promise.resolve(result.totalUsage),
+				]);
 
 			logger.debug('AI SDK response received', {
 				responseLength: fullText.length,
@@ -273,6 +319,7 @@ export async function handleChat(
 						},
 					},
 				],
+				usage: normalizeBillableUsage(totalUsage),
 				toolsDisabled: shouldDisableTools,
 			};
 		} catch (error) {

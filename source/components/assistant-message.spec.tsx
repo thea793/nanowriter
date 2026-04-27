@@ -61,6 +61,33 @@ test('AssistantMessage renders with basic message', t => {
 	t.regex(output!, /Hello world/);
 });
 
+test('AssistantMessage shows output token cost', t => {
+	const {lastFrame} = render(
+		<MockThemeProvider>
+			<AssistantMessage
+				message="Hello world"
+				model="test-model"
+				turnUsage={{
+					inputTokens: 120,
+					outputTokens: 3,
+					totalTokens: 123,
+				}}
+				turnCost={{
+					inputUsd: 0.0003,
+					outputUsd: 0.00003,
+					totalUsd: 0.00033,
+				}}
+				isEstimatedCost={true}
+			/>
+		</MockThemeProvider>,
+	);
+
+	const output = lastFrame();
+	t.truthy(output);
+	t.regex(output!, /~\d+ tokens/);
+	t.regex(output!, /est\. \$0\.000030/);
+});
+
 test('AssistantMessage renders with bold text', t => {
 	const {lastFrame} = render(
 		<MockThemeProvider>
